@@ -1,0 +1,14 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ch5_del
+#$ -q meccsys1.q
+#$ -pe smp 8
+set -euo pipefail
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python_bin=${PYTHON:-/global-scratch/bulk_pool/mebrahimi/conda-envs/pywake-hgb180/bin/python}
+out="results/chapter5_${JOB_ID:?submit with qsub}"
+"$python_bin" ch5control/optimize.py --tau 1.025 --workers "${NSLOTS:-1}" --out "$out"
+"$python_bin" ch5control/verify.py "$out/setpoints_D.csv"
+echo "Verified Model D commands in $out"

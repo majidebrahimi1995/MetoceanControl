@@ -1,0 +1,41 @@
+{
+  "completed": true,
+  "mode": "optimize",
+  "objective": "sum of PyWake rotor power in MW",
+  "models": [
+    "A",
+    "D"
+  ],
+  "tau": 1.025,
+  "cases": [
+    "1T",
+    "3T",
+    "4T",
+    "5T",
+    "1S",
+    "3S",
+    "4S",
+    "5S"
+  ],
+  "seeds": [
+    1103,
+    2207
+  ],
+  "generations": 60,
+  "popsize": 5,
+  "decimals": 2,
+  "workers": 4,
+  "assets_sha256": "1b22ec5f1be763c73cd42688cf89571fffab4692c2c83895af8b81b3b42757bd",
+  "command_units": "degrees",
+  "TI_units": "percent",
+  "python": "3.12.16",
+  "packages": {
+    "py_wake": "2.6.20",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.3.3",
+    "xarray": "2026.12.0",
+    "h5py": "3.16.0"
+  },
+  "note": "Predictions only. No controlled FAST.Farm simulation was run."
+}

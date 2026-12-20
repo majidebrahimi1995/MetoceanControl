@@ -1,3 +1,32 @@
+# Floating wind farm control with turbine-level fatigue limits
+
+This repository extends the full [large-farm PyWake branch](https://github.com/majidebrahimi1995/MetoceanPareto/tree/ba2ffff45459b133fcd619685a1ae174932d543f) with the Chapter 5 optimizer. The new entry point is `ch5control/optimize.py`. The original `chapter4/pmax/optimize.py` still performs unconstrained power optimization.
+
+## Chapter 5 quick start
+
+From the repository root, use the existing PyWake 2.6.20 environment with h5py, or create a separate environment with Python 3.12.
+
+```bash
+python3.12 -m venv .venv5
+source .venv5/bin/activate
+python -I -m pip install -r ch5control/requirements.txt
+python ch5control/test_control.py
+python ch5control/optimize.py --workers 4 --tau 1.025 --out results/ch5_first
+```
+
+Open `results/ch5_first/comparison.csv` for the eight case results. Use `setpoints_D.csv` for the enhanced load model and `setpoints_A.csv` for the original reference. Both files store signed yaw and collective pitch offsets in degrees. The controller may expect a different unit.
+
+For a controller that accepts two decimals in degrees, add `--decimals 2` and use a new output directory. Rounding after optimization can violate a binding constraint. See the [method, cluster command and validation checks](ch5control/README.md).
+
+### Already computed
+
+- [Full-precision comparison](ch5control/example_runs/full_precision/comparison.csv) and [Model D commands](ch5control/example_runs/full_precision/setpoints_D.csv)
+- [Two-decimal comparison](ch5control/example_runs/grid_2dp/comparison.csv) and [Model D commands](ch5control/example_runs/grid_2dp/setpoints_D.csv)
+
+The predictions require FAST.Farm validation at the selected commands. The following documentation covers the original five-turbine project, which uses a separate environment.
+
+---
+
 # MetoceanPareto
 
 **Frozen five-turbine PyWake, floating-wind DEL surrogate, and exact-centroid Pareto set-point search.** This is the model and workflow package. Paper tables, figures, and FAST.Farm result archives belong in a separate results repository.
