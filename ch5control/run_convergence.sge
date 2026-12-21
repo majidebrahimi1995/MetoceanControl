@@ -14,9 +14,9 @@ out="results/convergence_${JOB_ID:?submit with qsub}"
 mkdir -p results
 mkdir "$out"
 common=(--workers "$workers")
-prior=()
+set --
 if [[ -n "${WARM_START:-}" ]]; then
-    prior+=(--prior "$WARM_START")
+    set -- --prior "$WARM_START"
 fi
 
 "$python_bin" ch5control/benchmark.py "${common[@]}" --out "$out/tune"
@@ -25,7 +25,9 @@ fi
 k=$("$python_bin" -c 'import json,sys; print(json.load(open(sys.argv[1]))["population"])' "$out/rank/decision.json")
 "$python_bin" ch5control/benchmark.py "${common[@]}" --cases 3T 5T 1S 3S 4S --populations "$k" --out "$out/transfer"
 "$python_bin" ch5control/benchmark_report.py --tune "$out/tune" --pso "$out/pso" --transfer "$out/transfer" --out "$out/analysis"
-"$python_bin" ch5control/polish.py "${common[@]}" --folders "$out/tune" "$out/pso" "$out/transfer" "${prior[@]}" --out "$out/results"
-"$python_bin" ch5control/strategies.py --verify-only "${common[@]}" --out "$out/results"
-"$python_bin" ch5control/plot_study.py --analysis "$out/analysis" --results "$out/results" --out "$out"
+"$python_bin" ch5control/polish.py "${common[@]}" --folders "$out/tune" "$out/pso" "$out/transfer" "$@" --out "$out/results"
+"$python_bin" ch5control/challenge.py "${common[@]}" --primary "$out/results" --analysis "$out/analysis" --out "$out/challenge"
+"$python_bin" ch5control/polish.py "${common[@]}" --folders "$out/tune" "$out/pso" "$out/transfer" --prior "$out/challenge/prior.csv" --out "$out/final"
+"$python_bin" ch5control/strategies.py --verify-only "${common[@]}" --out "$out/final"
+"$python_bin" ch5control/plot_study.py --analysis "$out/analysis" --results "$out/final" --out "$out"
 echo "Verified study in $out"

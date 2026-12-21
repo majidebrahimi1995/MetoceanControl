@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from benchmark import PROBLEMS, run  # Sets numerical thread limits before NumPy.
+from benchmark import PROBLEMS, SEEDS, run  # Sets numerical thread limits before NumPy.
+from challenge import EXTRA_SEEDS, plan
 
 # isort: split
 import numpy as np
@@ -15,6 +16,27 @@ from strategy_search import MAIN, Campaign, initial, metrics, scores
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_follow_up_only_unresolved_or_sensitive_pairs(self):
+        self.assertEqual(len(set(EXTRA_SEEDS)), 8)
+        self.assertTrue(set(SEEDS).isdisjoint(EXTRA_SEEDS))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "strategies.csv").write_text(
+                "case,status,objective,tau,power_floor\n"
+                "1T,no_feasible_command_found,fairlead,,0.9975\n"
+                "4S,no_feasible_command_found,power,0.990,\n"
+                "4T,excluded_by_upstream_bound,power,0.970,\n"
+                "5S,verified,power,1.010,\n"
+            )
+            (folder / "selected_seed_checks.csv").write_text(
+                "case,strategy,worst_leave_one_out_pp\n"
+                "5S,S1,0.02\n5S,S1,0.03\n4T,S2,0.01\n"
+            )
+            self.assertEqual(
+                plan(folder, folder),
+                {"1T": [("fairlead", 0.9975)], "4S": [("power", 0.99)], "5S": [MAIN["S1"]]},
+            )
+
     @classmethod
     def setUpClass(cls):
         cls.farm = Farm("1T")
