@@ -1,5 +1,7 @@
 # Four static yaw and pitch strategies
 
+For the eight-seed study, DE and PSO comparison, expanded power floors and final grid check, see [Convergence study](CONVERGENCE.md).
+
 Run the following from the repository root with the Python environment in [requirements.txt](requirements.txt). The existing [single-cap search](README.md) remains available. Keep each campaign in a new directory.
 
 ```bash

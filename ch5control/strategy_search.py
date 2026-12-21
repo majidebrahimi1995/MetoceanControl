@@ -170,11 +170,10 @@ class Campaign:
         ids = [best(z, m, p, self.pmax) for m, p in paired(policies)]
         return np.unique(x[[i for i in ids if i is not None]], axis=0)
 
-    def evolve(self, seed, budget, warm=None):
+    def initialize(self, rng, population, guides, warm=None):
+        """Generate the same starts for DE and the independent swarm search."""
         f = self.f
-        k, d = budget.population, len(f.zero)
-        rng = np.random.default_rng(seed)
-        guides = paired(TARGETS)
+        k, d = population, len(f.zero)
         nt = len(guides)
         x0, z0 = self.trial(initial(f, warm))
         pop = np.empty((nt, k, d))
@@ -188,6 +187,15 @@ class Campaign:
             scales = rng.choice([0.001, 0.005, 0.03, 0.10], size=(perturbed, 1))
             pop[row, elite:-elite] = base + rng.normal(size=base.shape) * scales * (f.high - f.low)
             pop[row, -elite:] = rng.uniform(f.low, f.high, (elite, d))
+
+        return pop
+
+    def evolve(self, seed, budget, warm=None, *, policies=TARGETS, callback=None):
+        k, d = budget.population, len(self.f.zero)
+        rng = np.random.default_rng(seed)
+        guides = paired(policies)
+        nt = len(guides)
+        pop = self.initialize(rng, k, guides, warm)
 
         def evaluate(group):
             x, z = self.trial(group.reshape(-1, d))
@@ -203,7 +211,9 @@ class Campaign:
 
         pop, (v, obj), power = evaluate(pop)
         group, member = np.arange(nt)[:, None], np.arange(k)[None, :]
-        for _ in range(budget.generations):
+        if callback is not None:
+            callback(0)
+        for generation in range(1, budget.generations + 1):
             leader = np.lexsort((-power, obj, v), axis=1)[:, :1]
             a, b = donors(rng, leader, k)
             weight = rng.uniform(0.4, 0.95, (nt, 1, 1))
@@ -214,6 +224,8 @@ class Campaign:
             better = (tv < v) | ((tv == v) & ((to < obj) | ((to == obj) & (tp >= power))))
             for old, new in ((pop, trial), (v, tv), (obj, to), (power, tp)):
                 old[better] = new[better]
+            if callback is not None:
+                callback(generation)
 
     def refine(self, policies, passes, *, sweep=False):
         f = self.f

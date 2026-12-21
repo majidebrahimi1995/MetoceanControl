@@ -1,0 +1,31 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ch5_converge
+#$ -q meccsys1.q@node-m-9.local
+#$ -pe smp 16
+set -euo pipefail
+
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python_bin=${PYTHON:-/global-scratch/bulk_pool/mebrahimi/conda-envs/pywake-hgb180/bin/python}
+workers=${NSLOTS:-1}
+out="results/convergence_${JOB_ID:?submit with qsub}"
+mkdir -p results
+mkdir "$out"
+common=(--workers "$workers")
+prior=()
+if [[ -n "${WARM_START:-}" ]]; then
+    prior+=(--prior "$WARM_START")
+fi
+
+"$python_bin" ch5control/benchmark.py "${common[@]}" --out "$out/tune"
+"$python_bin" ch5control/benchmark.py "${common[@]}" --out "$out/pso" --method PSO --populations 56
+"$python_bin" ch5control/benchmark_report.py --tune "$out/tune" --out "$out/rank"
+k=$("$python_bin" -c 'import json,sys; print(json.load(open(sys.argv[1]))["population"])' "$out/rank/decision.json")
+"$python_bin" ch5control/benchmark.py "${common[@]}" --cases 3T 5T 1S 3S 4S --populations "$k" --out "$out/transfer"
+"$python_bin" ch5control/benchmark_report.py --tune "$out/tune" --pso "$out/pso" --transfer "$out/transfer" --out "$out/analysis"
+"$python_bin" ch5control/polish.py "${common[@]}" --folders "$out/tune" "$out/pso" "$out/transfer" "${prior[@]}" --out "$out/results"
+"$python_bin" ch5control/strategies.py --verify-only "${common[@]}" --out "$out/results"
+"$python_bin" ch5control/plot_study.py --analysis "$out/analysis" --results "$out/results" --out "$out"
+echo "Verified study in $out"
