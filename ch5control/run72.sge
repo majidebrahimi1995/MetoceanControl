@@ -1,0 +1,45 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ch5_72
+#$ -q meccsys2.q@node-m-15.local
+#$ -pe smp 72
+set -euo pipefail
+
+# Submit from the MetoceanControl root. All worker processes run on this one host.
+stage=${1:-sensitivity}
+slots=${NSLOTS:?submit with qsub}
+if [[ ${NHOSTS:-1} -ne 1 ]]; then
+    echo "Expected a single-host smp allocation" >&2
+    exit 2
+fi
+python_bin=${PYTHON:-/global-scratch/bulk_pool/mebrahimi/conda-envs/pywake-hgb180/bin/python}
+export PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1
+export MPLBACKEND=Agg
+export MPLCONFIGDIR="${TMPDIR:-/tmp}/ch5_mpl_${JOB_ID:?submit with qsub}"
+mkdir -p "$MPLCONFIGDIR"
+out=${RESUME:-results/${stage}_${JOB_ID}}
+args=("$stage" --workers "${WORKERS:-$slots}" --out "$out")
+case "$stage" in
+    sensitivity) ;;
+    sweep)
+        archive=${ARCHIVE:-}
+        if [[ -z "$archive" ]]; then
+            for file in Chapter5_sweep_inputs.zip ../Chapter5_sweep_inputs.zip Chapter5_convergence.zip ../Chapter5_convergence.zip; do
+                if [[ -f "$file" ]]; then archive=$file; break; fi
+            done
+        fi
+        if [[ ! -f "$archive" ]]; then echo "Missing Chapter5_sweep_inputs.zip. See ch5control/SWEEP72.md" >&2; exit 2; fi
+        args+=(--archive "$archive")
+        source_run=${2:?use sweep SENSITIVITY_JOB_ID or sweep default}
+        if [[ "$source_run" != default ]]; then
+            if [[ "$source_run" =~ ^[0-9]+$ ]]; then source_run="results/sensitivity_$source_run"; fi
+            args+=(--sensitivity "$source_run")
+        fi
+        if [[ -n ${GENERATIONS:-} ]]; then args+=(--generations "$GENERATIONS"); fi
+        ;;
+    *) echo "Use sensitivity or sweep" >&2; exit 2 ;;
+esac
+echo "Host $(hostname) | slots $slots | job $JOB_ID | output $out"
+exec "$python_bin" ch5control/cluster72.py "${args[@]}"
