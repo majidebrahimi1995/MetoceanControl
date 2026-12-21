@@ -1,0 +1,23 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ch5_s1234
+#$ -q meccsys1.q@node-m-9.local
+#$ -pe smp 16
+set -euo pipefail
+
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+python_bin=${PYTHON:-/global-scratch/bulk_pool/mebrahimi/conda-envs/pywake-hgb180/bin/python}
+workers=${NSLOTS:-1}
+out=${RESUME_DIR:-"results/strategies_${JOB_ID:?submit with qsub}"}
+args=(--workers "$workers" --out "$out")
+if [[ -n "${WARM_START:-}" ]]; then
+    args+=(--warm-start "$WARM_START")
+fi
+if [[ -n "${RESUME_DIR:-}" ]]; then
+    args+=(--resume)
+fi
+
+"$python_bin" ch5control/strategies.py "${args[@]}"
+echo "Results and scalar replay checks in $out"

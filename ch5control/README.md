@@ -1,5 +1,7 @@
 # Chapter 5 optimizer
 
+For the four strategies, tuning and 16-slot launcher, see [S1–S4](STRATEGIES.md). The instructions below cover the original single-cap runner.
+
 The search selects one static farm command for each metocean condition. It evaluates all commands with the selected job 674612 PyWake model. It uses no live connection to FAST.Farm. The model weights stay frozen throughout the search.
 
 ## Running the optimizer

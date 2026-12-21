@@ -1,6 +1,6 @@
 # Floating wind farm control with turbine-level fatigue limits
 
-This repository extends the full [large-farm PyWake branch](https://github.com/majidebrahimi1995/MetoceanPareto/tree/ba2ffff45459b133fcd619685a1ae174932d543f) with the Chapter 5 optimizer. The new entry point is `ch5control/optimize.py`. The original `chapter4/pmax/optimize.py` still performs unconstrained power optimization.
+This repository extends the full [large-farm PyWake branch](https://github.com/majidebrahimi1995/MetoceanPareto/tree/ba2ffff45459b133fcd619685a1ae174932d543f) with the Chapter 5 optimizer. Use [the four-strategy runner](ch5control/STRATEGIES.md) for S1–S4 and the sensitivity study. The single-cap entry point remains `ch5control/optimize.py`. The original `chapter4/pmax/optimize.py` still performs unconstrained power optimization.
 
 ## Chapter 5 quick start
 
@@ -11,6 +11,15 @@ python3.12 -m venv .venv5
 source .venv5/bin/activate
 python -I -m pip install -r ch5control/requirements.txt
 python ch5control/test_control.py
+python ch5control/test_strategies.py
+python ch5control/strategies.py --workers 4 --out results/ch5_strategies
+```
+
+Start with `results/ch5_strategies/screening.csv` and `pilot.csv`. The [strategy guide](ch5control/STRATEGIES.md) covers tuning, four restarts, feasibility, exported commands and the 16-slot SGE launcher.
+
+### Original single-cap workflow
+
+```bash
 python ch5control/optimize.py --workers 4 --tau 1.025 --out results/ch5_first
 ```
 
